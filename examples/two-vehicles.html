@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Two vehicles · DrivePhysicsLab</title>
+  <style>
+    body { margin: 0; background: #20242b; color: #ebedf0; font: 15px system-ui, sans-serif; }
+    header { padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
+    a { color: #cde5ff; }
+    canvas { display: block; }
+  </style>
+  <script type="importmap">{"imports":{"three":"../vendor/build/three.module.js","three/addons/":"../vendor/examples/jsm/"}}</script>
+</head>
+<body>
+  <header>
+    <a href="../">DrivePhysicsLab</a>
+    <span>First car: WASD, R to reset · Second car: arrows, T to reset</span>
+    <span>First <output id="first-speed">0 km/h</output></span>
+    <span>Second <output id="second-speed">0 km/h</output></span>
+    <output id="status" role="status">Loading both cars…</output>
+  </header>
+  <script type="module" src="./two-vehicles.mjs"></script>
+</body>
+</html>

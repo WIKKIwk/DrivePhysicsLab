@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "two-vehicle-independent-control",
+  "tickHz": 120,
+  "durationTicks": 600,
+  "terrain": [{ "shape": "box", "halfExtentsM": [150, 0.2, 150], "translationM": [0, -0.2, 0] }],
+  "actors": [{ "id": "first", "spawn": { "x": -12 } }, { "id": "second", "spawn": { "x": 12 } }],
+  "timeline": [
+    { "tick": 120, "actorId": "first", "type": "input", "input": { "gas": true } },
+    { "tick": 240, "actorId": "second", "type": "input", "input": { "gas": true, "turn": -0.15 } },
+    { "tick": 480, "actorId": "first", "type": "input", "input": { "brake": true } }
+  ]
+}

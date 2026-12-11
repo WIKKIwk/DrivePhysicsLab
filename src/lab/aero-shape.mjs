@@ -1,7 +1,5 @@
 // Orthographic triangle coverage in metres. All three silhouettes use the same
 // normalised car coordinates as the physics rig (nose -Z, ground Y=0).
-import { Matrix4, Vector3 } from '../../vendor/build/three.module.js';
-
 function projection(uMin, vMin, width, height) {
   const cell = Math.max(width, height) / 72;
   const cols = Math.max(1, Math.ceil(width / cell)), rows = Math.max(1, Math.ceil(height / cell));
@@ -28,7 +26,7 @@ function raster(mask, ax, ay, bx, by, cx, cy) {
 
 const area = mask => mask.cell ** 2 * mask.solid.reduce((sum, value) => sum + value, 0);
 
-export function measureAeroShape(root, size) {
+export function measureAeroShape(root, size, { Matrix4, Vector3 }) {
   const front = projection(-size.x / 2, 0, size.x, size.y);
   const side = projection(-size.z / 2, 0, size.z, size.y);
   const plan = projection(-size.z / 2, -size.x / 2, size.z, size.x);

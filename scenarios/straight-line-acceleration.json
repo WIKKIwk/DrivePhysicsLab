@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "straight-line-acceleration",
+  "tickHz": 120,
+  "durationTicks": 1080,
+  "terrain": [{ "shape": "box", "halfExtentsM": [150, 0.2, 300], "translationM": [0, -0.2, 0] }],
+  "actors": [{ "id": "car", "tuning": { "engineMode": "rated", "drivetrain": "rwd" } }],
+  "timeline": [{ "tick": 120, "actorId": "car", "type": "input", "input": { "gas": true } }]
+}

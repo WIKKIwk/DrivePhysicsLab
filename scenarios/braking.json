@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "braking",
+  "tickHz": 120,
+  "durationTicks": 930,
+  "terrain": [{ "shape": "box", "halfExtentsM": [150, 0.2, 300], "translationM": [0, -0.2, 0] }],
+  "actors": [{ "id": "car" }],
+  "timeline": [
+    { "tick": 120, "actorId": "car", "type": "input", "input": { "gas": true } },
+    { "tick": 720, "actorId": "car", "type": "input", "input": { "brake": true } },
+    { "tick": 900, "actorId": "car", "type": "input", "input": {} }
+  ]
+}

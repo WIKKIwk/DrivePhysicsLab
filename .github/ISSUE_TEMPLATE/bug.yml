@@ -1,0 +1,25 @@
+name: Bug report
+description: Report a reproducible SDK, simulation or browser lab issue.
+title: "Bug: "
+body:
+  - type: input
+    id: environment
+    attributes:
+      label: Environment and version
+      description: Include package version or SHA, OS, architecture, Node or browser version, and entry point.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: Include the commands, a small scenario or an integration snippet, and the tick rate if applicable.
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: Expected and measured results
+      description: Include units and the first divergent tick when available.
+    validations:
+      required: true

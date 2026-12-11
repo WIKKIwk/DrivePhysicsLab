@@ -1,12 +1,12 @@
-import { Matrix4, Vector3 } from '../../vendor/build/three.module.js';
 import { clamp } from '../shared/core.mjs';
+import { ARCH_STEP_RAD as angleStep } from '../shared/arch-clearance.mjs';
+export { minimumArchLength } from '../shared/arch-clearance.mjs';
 
 // Match the add-on's five-degree measurements and sample the tyre around its spindle.
-const angleStep = Math.PI / 36;
 const profileBins = 48;
 const bumperStroke = .025;
 
-function tyreFootprint(spin, wheel) {
+function tyreFootprint(spin, wheel, { Matrix4, Vector3 }) {
   const inverse = new Matrix4().copy(spin.matrixWorld).invert();
   const transform = new Matrix4(), point = new Vector3();
   const halfWidth = wheel.width / 2;
@@ -55,8 +55,7 @@ function tyreFootprint(spin, wheel) {
   }
   return { points, reach: Math.hypot(radius + pad, halfWidth + pad) };
 }
-
-function shellCeiling(model, wheel, reach, paint) {
+function shellCeiling(model, wheel, reach, paint, { Vector3 }) {
   // Rasterize the first upward hit around the wheel. All steering samples can
   // query the same small height field without casting against the full GLB.
   const cells = 161, step = 2 * reach / (cells - 3);
@@ -118,13 +117,13 @@ function shellCeiling(model, wheel, reach, paint) {
   };
 }
 
-export function fitWheelArches(model, rigWheels, measuredWheels, geometry, tuning, paint) {
+export function fitWheelArches(model, rigWheels, measuredWheels, geometry, tuning, paint, math) {
   model.updateWorldMatrix(true, true);
   const curves = geometry.wheels.map((wheel, i) => {
     const measured = measuredWheels[i], spin = rigWheels[i].spin;
     spin.updateWorldMatrix(true, true);
-    const { points, reach } = tyreFootprint(spin, measured);
-    const ceiling = shellCeiling(model, measured, reach, paint);
+    const { points, reach } = tyreFootprint(spin, measured, math);
+    const ceiling = shellCeiling(model, measured, reach, paint, math);
     const count = wheel.front ? 37 : 1;
     return Array.from({ length: count }, (_, index) => {
       const a = (index - (count - 1) / 2) * angleStep;
@@ -153,14 +152,4 @@ export function fitWheelArches(model, rigWheels, measuredWheels, geometry, tunin
     return { ...wheel, y: (wheel.y ?? 0) - offset, archLengths,
       archSteering: [(left - center) * angleStep, (right - center) * angleStep] };
   });
-}
-
-export function minimumArchLength({ archLengths }, angle) {
-  if (!archLengths) return 0;
-  const last = archLengths.length - 1;
-  const index = clamp(angle / angleStep + last / 2, 0, last);
-  const i = Math.floor(index), fraction = index - i;
-  const a = archLengths[i], b = archLengths[Math.min(last, i + 1)];
-  const peak = Math.max(a, b);
-  return fraction < .5 ? a + (peak - a) * 2 * fraction : b + (peak - b) * 2 * (1 - fraction);
 }

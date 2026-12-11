@@ -1,0 +1,25 @@
+name: Improvement proposal
+description: Propose an SDK, documentation, tooling or physics improvement.
+title: "Proposal: "
+body:
+  - type: textarea
+    id: use_case
+    attributes:
+      label: Use case and current behavior
+      description: Describe who needs this and the relevant API, source or documentation.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Proposed scope and compatibility
+      description: Include API, scenario format or existing behavior affected.
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: Acceptance and regression checks
+      description: For physics, include units, reference method, assumptions and dataset rights when applicable.
+    validations:
+      required: true

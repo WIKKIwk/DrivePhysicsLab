@@ -1,0 +1,325 @@
+{
+  "runtime": "v22.23.1",
+  "rapier": "0.21.0",
+  "rows": [
+    {
+      "name": "Static axle 0 load",
+      "expected": 7357.5,
+      "measured": 7385.070583204883,
+      "error": 27.570583204883405,
+      "tolerance": 147.15,
+      "unit": "N",
+      "rule": "absolute",
+      "pass": true
+    },
+    {
+      "name": "Static axle 0 mean sag",
+      "expected": 0.1149609375,
+      "measured": 0.11398031822840363,
+      "error": 0.0009806192715963724,
+      "tolerance": 0.004,
+      "unit": "m",
+      "rule": "absolute",
+      "pass": true
+    },
+    {
+      "name": "Static axle 1 load",
+      "expected": 4905,
+      "measured": 4877.433741864803,
+      "error": 27.56625813519713,
+      "tolerance": 98.10000000000001,
+      "unit": "N",
+      "rule": "absolute",
+      "pass": true
+    },
+    {
+      "name": "Static axle 1 mean sag",
+      "expected": 0.08758928571428572,
+      "measured": 0.08548649561405172,
+      "error": 0.002102790100233995,
+      "tolerance": 0.004,
+      "unit": "m",
+      "rule": "absolute",
+      "pass": true
+    },
+    {
+      "name": "Acceleration longitudinal weight transfer",
+      "expected": -904.2776911969224,
+      "measured": -912.3362442825464,
+      "error": 8.058553085623998,
+      "tolerance": 108.51332294363068,
+      "unit": "N",
+      "rule": "absolute",
+      "pass": true
+    },
+    {
+      "name": "Braking longitudinal weight transfer",
+      "expected": 2310.666401445396,
+      "measured": 2249.5151427553774,
+      "error": 61.151258690018494,
+      "tolerance": 277.2799681734475,
+      "unit": "N",
+      "rule": "absolute",
+      "pass": true
+    },
+    {
+      "name": "Constant-deceleration final speed",
+      "expected": 5,
+      "measured": 4.999909400939941,
+      "error": 0.00009059906005859375,
+      "tolerance": 0.002,
+      "unit": "m/s",
+      "rule": "absolute",
+      "pass": true
+    },
+    {
+      "name": "Constant-deceleration continuous distance",
+      "expected": 37.5,
+      "measured": 37.491580963134766,
+      "error": 0.008419036865234375,
+      "tolerance": 0.066,
+      "unit": "m",
+      "rule": "absolute",
+      "pass": true
+    },
+    {
+      "name": "Constant-deceleration distance below the semi-implicit lower bound",
+      "expected": 0,
+      "measured": 0,
+      "error": 0,
+      "tolerance": 0.002,
+      "unit": "m",
+      "rule": "upper limit",
+      "pass": true
+    },
+    {
+      "name": "Constant-deceleration distance above the continuous upper bound",
+      "expected": 0,
+      "measured": 0,
+      "error": 0,
+      "tolerance": 0.002,
+      "unit": "m",
+      "rule": "upper limit",
+      "pass": true
+    },
+    {
+      "name": "Steady turn centripetal acceleration",
+      "expected": 2.1556358569849423,
+      "measured": 2.1544235768110203,
+      "error": 0.0012122801739220535,
+      "tolerance": 0.05,
+      "unit": "m/s²",
+      "rule": "absolute",
+      "pass": true
+    },
+    {
+      "name": "Steady turn low-slip bicycle radius",
+      "expected": 24.029076573596445,
+      "measured": 24.135474690095194,
+      "error": 0.10639811649874886,
+      "tolerance": 3,
+      "unit": "m",
+      "rule": "absolute",
+      "pass": true
+    },
+    {
+      "name": "Suspension step response maximum residual",
+      "expected": 0,
+      "measured": 0.0006028271105313308,
+      "error": 0.0006028271105313308,
+      "tolerance": 0.002,
+      "unit": "m",
+      "rule": "upper limit",
+      "pass": true
+    },
+    {
+      "name": "Heave natural frequency",
+      "expected": 1.6105347873435851,
+      "measured": 1.6190560594602055,
+      "error": 0.008521272116620349,
+      "tolerance": 0.05,
+      "unit": "Hz",
+      "rule": "absolute",
+      "pass": true
+    },
+    {
+      "name": "Heave damping ratio from logarithmic decrement",
+      "expected": 0.18973665961010275,
+      "measured": 0.19050836757657308,
+      "error": 0.0007717079664703308,
+      "tolerance": 0.015,
+      "unit": "1",
+      "rule": "absolute",
+      "pass": true
+    },
+    {
+      "name": "Passive heave damper power",
+      "expected": 0,
+      "measured": 0,
+      "error": 0,
+      "tolerance": 1e-9,
+      "unit": "W",
+      "rule": "upper limit",
+      "pass": true
+    },
+    {
+      "name": "Isolated damper discrete final energy",
+      "expected": 52.09111244212214,
+      "measured": 52.09088103587334,
+      "error": 0.00023140624880113592,
+      "tolerance": 0.02,
+      "unit": "J",
+      "rule": "absolute",
+      "pass": true
+    },
+    {
+      "name": "Isolated damper positive energy increment",
+      "expected": 0,
+      "measured": 0,
+      "error": 0,
+      "tolerance": 1e-9,
+      "unit": "J",
+      "rule": "upper limit",
+      "pass": true
+    },
+    {
+      "name": "Isolated damper kinetic energy and applied work",
+      "expected": 2500,
+      "measured": 2497.530046886824,
+      "error": 2.4699531131759613,
+      "tolerance": 20,
+      "unit": "J",
+      "rule": "absolute",
+      "pass": true
+    },
+    {
+      "name": "Aerodynamic drag",
+      "expected": 341.775,
+      "measured": 341.77500000000003,
+      "error": 5.684341886080802e-14,
+      "tolerance": 1e-9,
+      "unit": "N",
+      "rule": "absolute",
+      "pass": true
+    },
+    {
+      "name": "Aerodynamic front lift",
+      "expected": -110.25,
+      "measured": -110.25,
+      "error": 0,
+      "tolerance": 1e-9,
+      "unit": "N",
+      "rule": "absolute",
+      "pass": true
+    },
+    {
+      "name": "Aerodynamic rear lift",
+      "expected": 55.125,
+      "measured": 55.125,
+      "error": 0,
+      "tolerance": 1e-9,
+      "unit": "N",
+      "rule": "absolute",
+      "pass": true
+    },
+    {
+      "name": "Aerodynamic pitch moment",
+      "expected": -232.29675000000003,
+      "measured": -232.29675000000003,
+      "error": 0,
+      "tolerance": 1e-9,
+      "unit": "N·m",
+      "rule": "absolute",
+      "pass": true
+    },
+    {
+      "name": "Pure longitudinal slip impulse",
+      "expected": 28.886481335940466,
+      "measured": 28.886481335940466,
+      "error": 0,
+      "tolerance": 1e-10,
+      "unit": "N·s",
+      "rule": "absolute",
+      "pass": true
+    },
+    {
+      "name": "Pure lateral slip impulse",
+      "expected": -21.000000000000004,
+      "measured": -21,
+      "error": 3.552713678800501e-15,
+      "tolerance": 1e-10,
+      "unit": "N·s",
+      "rule": "absolute",
+      "pass": true
+    },
+    {
+      "name": "Combined locked slip longitudinal impulse",
+      "expected": 28.191270848044073,
+      "measured": 28.191270848044077,
+      "error": 3.552713678800501e-15,
+      "tolerance": 1e-10,
+      "unit": "N·s",
+      "rule": "absolute",
+      "pass": true
+    },
+    {
+      "name": "Combined locked slip lateral impulse",
+      "expected": -11.27650833921763,
+      "measured": -11.276508339217632,
+      "error": 1.7763568394002505e-15,
+      "tolerance": 1e-10,
+      "unit": "N·s",
+      "rule": "absolute",
+      "pass": true
+    },
+    {
+      "name": "Combined slip friction ellipse utilization",
+      "expected": 1,
+      "measured": 0.9991744302820198,
+      "error": 0,
+      "tolerance": 1e-10,
+      "unit": "1",
+      "rule": "upper limit",
+      "pass": true
+    },
+    {
+      "name": "Combined slip positive contact work",
+      "expected": 0,
+      "measured": 0,
+      "error": 0,
+      "tolerance": 1e-10,
+      "unit": "J",
+      "rule": "upper limit",
+      "pass": true
+    }
+  ],
+  "observations": [
+    {
+      "name": "Full heave continuous energy balance",
+      "hz": 120,
+      "initialJ": 102.40010986331072,
+      "finalJ": 0.8563108590531678,
+      "dissipatedJ": 133.73077794325576,
+      "maxStepIncreaseJ": 0.8781960734071816,
+      "residualJ": 32.18697893899821
+    },
+    {
+      "name": "Full heave continuous energy balance",
+      "hz": 240,
+      "initialJ": 102.40010986331072,
+      "finalJ": 0.20696881912341847,
+      "dissipatedJ": 113.80395106984916,
+      "maxStepIncreaseJ": 0.21840781073554183,
+      "residualJ": 11.610810025661863
+    },
+    {
+      "name": "Full heave continuous energy balance",
+      "hz": 480,
+      "initialJ": 102.40010986331072,
+      "finalJ": 0.05047264701483513,
+      "dissipatedJ": 107.03612896229728,
+      "maxStepIncreaseJ": 0.05516487491472333,
+      "residualJ": 4.686491746001394
+    }
+  ]
+}

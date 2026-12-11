@@ -3,7 +3,8 @@ import { LabAerodynamics, aeroDefaults } from './lab-aerodynamics.mjs';
 import { clamp } from '../shared/core.mjs';
 import { LAB_DAMPERS, LabDamper } from './lab-dampers.mjs';
 import { LAB_ROADS, lateralTireImpulse, pavedTireImpulse } from './lab-tires.mjs';
-import { minimumArchLength } from './wheel-arch.mjs';
+import { minimumArchLength } from '../shared/arch-clearance.mjs';
+import { referenceChassisColliders } from '../shared/vehicle-geometry.mjs';
 import { forwardGears, overallGearRatio } from '../shared/vehicle-gearing.mjs';
 
 const stockEngineLiters = 1.5;
@@ -114,17 +115,6 @@ function velocityImpulse(delta, gain, inverseMass) {
   return delta * gain / (1 + gain * inverseMass);
 }
 
-function bodyHull(sections, { bodyScale = unitScale, originHeight }) {
-  const points = sections.flatMap(([z, bottom, lowerHalfWidth, top, upperHalfWidth]) => {
-    const depth = z * bodyScale.z;
-    const low = (bottom + CAR.originHeight) * bodyScale.y - originHeight;
-    const high = (top + CAR.originHeight) * bodyScale.y - originHeight;
-    const lower = lowerHalfWidth * bodyScale.x, upper = upperHalfWidth * bodyScale.x;
-    return [-lower, low, depth, lower, low, depth, -upper, high, depth, upper, high, depth];
-  });
-  return RAPIER.ColliderDesc.roundConvexHull(new Float32Array(points), .02);
-}
-
 // Spring inputs are effective wheel rates. Rapier multiplies its spring
 // coefficient by the chassis mass, so divide the SI rate by that mass.
 export class LabVehicleDynamics {
@@ -138,17 +128,12 @@ export class LabVehicleDynamics {
   }
 
   bodyShapes() {
-    // Convex body sections follow the visible sills, bonnet and roof profiles.
-    return [
-      bodyHull([
-        [-2.31, -.17, .70, .10, .65], [-1.49, -.28, .83, .20, .81],
-        [1.34, -.28, .83, .23, .80], [2.31, -.16, .70, .20, .65],
-      ], this.geometry),
-      bodyHull([
-        [-1.22, .14, .73, .26, .63], [-.48, .14, .78, .85, .57],
-        [.63, .15, .78, .85, .55], [1.40, .16, .74, .36, .62],
-      ], this.geometry),
-    ];
+    const shapes = this.geometry.chassisColliders ?? referenceChassisColliders(this.geometry);
+    return shapes.map(({ pointsM, radiusM }) => {
+      const hull = RAPIER.ColliderDesc.roundConvexHull(new Float32Array(pointsM), radiusM);
+      if (!hull) throw new RangeError('Rapier rejected a chassis hull.');
+      return hull;
+    });
   }
 
   configure(vehicle) {
@@ -362,7 +347,7 @@ export class LabVehicleDynamics {
     return request - Math.sign(request) * excess * this.cornerSteeringBlend;
   }
 
-  applySuspension({ chassis, controller, rotation, tuning, tyres }, dt) {
+  suspensionContacts({ chassis, controller, rotation, tuning, tyres }, dt) {
     const { wheels, restLength } = this.geometry;
     const up = rotate({ x: 0, y: 1, z: 0 }, rotation);
     const contacts = this.wheels.map((state, i) => {
@@ -420,16 +405,21 @@ export class LabVehicleDynamics {
       right.load -= transfer;
     }
 
+    return contacts;
+  }
+
+  applySuspension(vehicle, dt, { contacts, aero }) {
+    const { chassis } = vehicle;
+    this.aero.applyPrepared(chassis, aero);
     contacts.forEach((contact, i) => {
       const load = this.wheels[i].load;
       if (!contact || !load) return;
       const { normal, point } = contact, impulse = load * dt;
       chassis.applyImpulseAtPoint({ x: normal.x * impulse, y: normal.y * impulse, z: normal.z * impulse }, point, true);
     });
-    return contacts;
   }
 
-  applyRollAssist({ chassis, rotation, roll, upY, tuning }) {
+  prepareRollAssist({ chassis, rotation, roll, upY, tuning }) {
     this.rollAssistTorque = 0;
     if (!tuning.rollAssist || upY < .45) return;
 
@@ -453,7 +443,7 @@ export class LabVehicleDynamics {
     const gain = blend * blend * (3 - 2 * blend);
     this.rollAssistTorque = -direction * tuning.rollAssist * gain * Math.min(demand, limit);
     const moment = this.rollAssistTorque;
-    chassis.addTorque({ x: axis.x * moment, y: axis.y * moment, z: axis.z * moment }, true);
+    return { x: axis.x * moment, y: axis.y * moment, z: axis.z * moment };
   }
 
   constrainAttitude({ chassis, tuning }) {
@@ -503,21 +493,26 @@ export class LabVehicleDynamics {
     }
   }
 
-  applyForces(vehicle, dt, drive, braking, handbrake) {
+  prepareSuspension(vehicle, dt, acceptsGround) {
     const { chassis, controller, rotation, tuning, tyres } = vehicle;
-    const { wheels, radius: averageRadius } = this.geometry;
-    this.aero.apply(vehicle);
+    const aero = this.aero.prepare(vehicle);
 
-    for (const [index, wheel] of wheels.entries()) {
+    for (const [index, wheel] of this.geometry.wheels.entries()) {
       const requested = vehicle.wheelSteering(index);
       const angle = wheel.archSteering ? clamp(requested, ...wheel.archSteering) : requested;
       const s = Math.sin(angle / 2) * Math.SQRT1_2, c = Math.cos(angle / 2) * Math.SQRT1_2;
       controller.setWheelSteering(index, angle);
       tyres[index].setRotationWrtParent({ x: s, y: s, z: c, w: c });
     }
-    controller.updateVehicle(dt, undefined, undefined, collider => collider.parent()?.handle !== chassis.handle);
-    const contacts = this.applySuspension(vehicle, dt);
-    this.applyRollAssist(vehicle);
+    const filter = acceptsGround ?? (collider => collider.parent()?.handle !== chassis.handle);
+    controller.updateVehicle(dt, undefined, undefined, filter);
+    return { contacts: this.suspensionContacts(vehicle, dt), aero };
+  }
+
+  prepareTires(vehicle, dt, { drive, braking, handbrake }, contacts) {
+    const { chassis, controller, rotation, tuning } = vehicle;
+    const { wheels, radius: averageRadius } = this.geometry;
+    const rollTorque = this.prepareRollAssist(vehicle);
     const assistGrip = fullAssistLateralGrip(vehicle);
     const rightAxis = rotate({ x: 1, y: 0, z: 0 }, rotation);
     const centre = chassis.worldCom();
@@ -646,7 +641,20 @@ export class LabVehicleDynamics {
       state.rotation = (state.rotation - state.omega * dt) % (2 * Math.PI);
     }
 
+    return { impulses, rollTorque, skid };
+  }
+
+  applyTires(vehicle, dt, { impulses, rollTorque, skid }) {
+    const { chassis } = vehicle;
+    if (rollTorque) chassis.addTorque(rollTorque, true);
     for (const { point, impulse } of impulses) chassis.applyImpulseAtPoint(impulse, point, true);
     vehicle.skid += (skid - vehicle.skid) * (1 - Math.exp(-dt * 9));
+  }
+
+  applyForces(vehicle, dt, drive, braking, handbrake) {
+    const suspension = this.prepareSuspension(vehicle, dt);
+    this.applySuspension(vehicle, dt, suspension);
+    const tires = this.prepareTires(vehicle, dt, { drive, braking, handbrake }, suspension.contacts);
+    this.applyTires(vehicle, dt, tires);
   }
 }

@@ -3356,17 +3356,13 @@ class GLTFParser {
 
 		let sourceURI = sourceDef.uri || '';
 		let isObjectURL = false;
+		let source = sourceURI;
 
 		if ( sourceDef.bufferView !== undefined ) {
 
-			// Load binary image data from bufferView, if provided.
+			source = parser.getDependency( 'bufferView', sourceDef.bufferView ).then( function ( bufferView ) {
 
-			sourceURI = parser.getDependency( 'bufferView', sourceDef.bufferView ).then( function ( bufferView ) {
-
-				isObjectURL = true;
-				const blob = new Blob( [ bufferView ], { type: sourceDef.mimeType } );
-				sourceURI = URL.createObjectURL( blob );
-				return sourceURI;
+				return new Blob( [ bufferView ], { type: sourceDef.mimeType } );
 
 			} );
 
@@ -3376,49 +3372,55 @@ class GLTFParser {
 
 		}
 
-		const promise = Promise.resolve( sourceURI ).then( function ( sourceURI ) {
+		function bitmapTexture( imageBitmap ) {
 
-			return new Promise( function ( resolve, reject ) {
+			const texture = new Texture( imageBitmap );
+			texture.needsUpdate = true;
+			return texture;
 
-				let onLoad = resolve;
+		}
+
+		const promise = Promise.resolve( source ).then( function ( source ) {
+
+			if ( source instanceof Blob ) {
 
 				if ( loader.isImageBitmapLoader === true ) {
 
-					onLoad = function ( imageBitmap ) {
-
-						const texture = new Texture( imageBitmap );
-						texture.needsUpdate = true;
-
-						resolve( texture );
-
-					};
+					// DrivePhysicsLab: decode embedded bytes directly. Chromium retains
+					// browser-process blobs from repeated fetches of texture object URLs.
+					const bitmapOptions = Object.assign( {}, loader.options, { colorSpaceConversion: 'none' } );
+					return createImageBitmap( source, bitmapOptions ).then( bitmapTexture );
 
 				}
 
+				sourceURI = URL.createObjectURL( source );
+				isObjectURL = true;
+
+			}
+
+			return new Promise( function ( resolve, reject ) {
+
+				const onLoad = loader.isImageBitmapLoader === true
+					? ( imageBitmap ) => resolve( bitmapTexture( imageBitmap ) )
+					: resolve;
 				loader.load( LoaderUtils.resolveURL( sourceURI, options.path ), onLoad, undefined, reject );
 
 			} );
 
 		} ).then( function ( texture ) {
 
-			// Clean up resources and configure Texture.
-
-			if ( isObjectURL === true ) {
-
-				URL.revokeObjectURL( sourceURI );
-
-			}
-
 			assignExtrasToUserData( texture, sourceDef );
-
 			texture.userData.mimeType = sourceDef.mimeType || getImageURIMimeType( sourceDef.uri );
-
 			return texture;
 
 		} ).catch( function ( error ) {
 
-			console.error( 'THREE.GLTFLoader: Couldn\'t load texture', sourceURI );
+			console.error( 'THREE.GLTFLoader: Couldn\'t load texture', sourceURI || sourceIndex );
 			throw error;
+
+		} ).finally( function () {
+
+			if ( isObjectURL === true ) URL.revokeObjectURL( sourceURI );
 
 		} );
 

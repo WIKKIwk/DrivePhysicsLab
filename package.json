@@ -1,12 +1,55 @@
 {
   "name": "drive-physics-lab",
-  "version": "0.1.0",
+  "version": "0.2.0-rc.1",
+  "description": "An open-source vehicle dynamics SDK for JavaScript and Three.js, with an interactive browser laboratory.",
+  "homepage": "https://wikkiwk.github.io/DrivePhysicsLab/",
+  "repository": {"type": "git", "url": "git+https://github.com/WIKKIwk/DrivePhysicsLab.git"},
+  "bugs": {"url": "https://github.com/WIKKIwk/DrivePhysicsLab/issues"},
+  "keywords": ["vehicle-dynamics", "vehicle-physics", "threejs", "rapier", "simulation", "game-development", "telemetry", "reproducible-research"],
   "private": true,
   "type": "module",
-  "exports": "./index.mjs",
+  "types": "./index.d.mts",
+  "engines": { "node": ">=22" },
+  "exports": {
+    ".": { "types": "./index.d.mts", "default": "./index.mjs" },
+    "./core": { "types": "./core.d.mts", "default": "./core.mjs" },
+    "./three": { "types": "./three.d.mts", "default": "./three.mjs" },
+    "./experiments": { "types": "./experiments.d.mts", "default": "./experiments.mjs" },
+    "./schemas/*": "./schemas/*"
+  },
+  "files": [
+    "/index.mjs", "/index.d.mts", "/core.mjs", "/core.d.mts", "/three.mjs", "/three.d.mts", "/experiments.mjs", "/experiments.d.mts",
+    "ARCHITECTURE.md", "THIRD_PARTY_NOTICES.md", "VALIDATION.md", "/CHANGELOG.md", "/SECURITY.md",
+    "docs/api.md", "docs/migration.md", "docs/vehicle-geometry.md",
+    "docs/verification/*.json", "schemas/*.json", "scenarios/*.json", "scenarios/README.md",
+    "examples/sdk-headless.mjs", "examples/sdk-three.mjs",
+    "scripts/run-scenario.mjs",
+    "src/experiments/*.mjs", "src/shared/arch-clearance.mjs", "src/shared/core.mjs",
+    "src/shared/drivetrain-control.mjs", "src/shared/physics.mjs", "src/shared/simulation-world.mjs",
+    "src/shared/vehicle-controls.mjs", "src/shared/vehicle-gearing.mjs", "src/shared/vehicle-geometry.mjs",
+    "src/lab/lab-aerodynamics.mjs", "src/lab/lab-dampers.mjs", "src/lab/lab-tires.mjs",
+    "src/lab/lab-vehicle-dynamics.mjs", "src/lab/lab-vehicle-models.mjs", "src/lab/aero-shape.mjs",
+    "src/lab/wheel-arch.mjs", "src/lab/create-vehicle-rig.mjs", "src/lab/vehicle-rig.mjs",
+    "src/lab/create-vehicle-interpolation.mjs", "src/lab/vehicle-interpolation.mjs",
+    "vendor/LICENSE", "vendor/build/three.core.js", "vendor/build/three.module.js",
+    "vendor/rapier/LICENSE", "vendor/rapier/dist/rapier.mjs"
+  ],
+  "peerDependencies": { "three": "^0.186.0", "@types/three": "^0.186.0" },
+  "peerDependenciesMeta": { "three": { "optional": true }, "@types/three": { "optional": true } },
   "license": "MIT",
   "scripts": {
-    "test": "node tests/verify-lab-physics.mjs && node tests/verify-lab-airflow.mjs && node tests/verify-vehicle-interpolation.mjs",
+    "test": "node tests/verify-lab-physics.mjs && node tests/verify-lab-airflow.mjs && node tests/verify-vehicle-interpolation.mjs && npm run test:baseline && node tests/verify-simulation-world.mjs && node tests/verify-core.mjs && npm run test:experiments && npm run test:analytical && node --test tests/verify-release-robustness.mjs",
+    "test:baseline": "node tests/single-vehicle-baseline.mjs",
+    "test:browser": "node tests/browser-smoke.mjs",
+    "test:experiments": "node tests/verify-experiments.mjs",
+    "test:analytical": "node tests/verify-analytical.mjs",
+    "diagnose:timestep": "node scripts/diagnose-timestep.mjs",
+    "test:stress": "node --expose-gc --test tests/verify-world-stress.mjs",
+    "test:sdk": "node tests/verify-packed-sdk.mjs",
+    "scenario": "node scripts/run-scenario.mjs",
     "build:ui": "npm --prefix src/lab/ui run build"
+  },
+  "devDependencies": {
+    "playwright": "1.65.1"
   }
 }

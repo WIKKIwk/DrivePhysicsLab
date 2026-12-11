@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scenario-v1.schema.json",
+  "title": "DrivePhysicsLab scenario v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "tickHz", "durationTicks", "terrain", "actors", "timeline"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": { "$ref": "#/$defs/id" },
+    "tickHz": { "type": "integer", "minimum": 1, "maximum": 1000 },
+    "durationTicks": { "type": "integer", "minimum": 1, "maximum": 40000 },
+    "terrain": { "type": "array", "maxItems": 256, "items": { "$ref": "#/$defs/terrain" } },
+    "actors": { "type": "array", "minItems": 1, "maxItems": 32, "items": { "$ref": "#/$defs/actor" } },
+    "timeline": { "type": "array", "maxItems": 10000, "items": { "$ref": "#/$defs/event" } }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$" },
+    "vector": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } },
+    "spawn": {
+      "type": "object", "additionalProperties": false,
+      "properties": { "x": { "type": "number" }, "y": { "type": "number" }, "z": { "type": "number" }, "yaw": { "type": "number" } }
+    },
+    "tuning": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "dragCoefficient": { "type": "number", "minimum": 0 },
+        "frontLiftCoefficient": { "type": "number" }, "rearLiftCoefficient": { "type": "number" },
+        "windSpeed": { "type": "number", "minimum": 0 }, "windBearing": { "type": "number" },
+        "mass": { "type": "number", "minimum": 750, "maximum": 6000 },
+        "frontWeight": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 },
+        "centerHeight": { "type": "number", "exclusiveMinimum": 0 },
+        "engineLiters": { "type": "number", "exclusiveMinimum": 0 },
+        "engineMode": { "enum": ["rated", "displacement"] },
+        "speedLimitKph": { "type": "integer", "minimum": 1, "maximum": 500 },
+        "peakTorqueNm": { "type": "number", "minimum": 0 }, "peakPowerPs": { "type": "number", "minimum": 0 },
+        "drivetrain": { "enum": ["fwd", "rwd", "awd"] },
+        "drive": { "type": "number", "minimum": 0 }, "brake": { "type": "number", "minimum": 0 },
+        "steering": { "type": "number", "minimum": 0 }, "steeringSpeedReduction": { "type": "number", "minimum": 0 },
+        "highSpeedSteering": { "type": "number", "minimum": 0 }, "grip": { "type": "number", "exclusiveMinimum": 0 },
+        "tractionControl": { "type": "boolean" }, "targetSlip": { "type": "number", "minimum": 0, "maximum": 1 },
+        "rearPeakSlipDeg": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 90 },
+        "rearSlideGripPct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "rearDiffLockPct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "roadCondition": { "enum": ["dry", "wet", "snow", "ice"] },
+        "frontSpring": { "type": "number", "exclusiveMinimum": 0 }, "rearSpring": { "type": "number", "exclusiveMinimum": 0 },
+        "frontAntiRoll": { "type": "number", "minimum": 0 }, "rearAntiRoll": { "type": "number", "minimum": 0 },
+        "rollAssist": { "type": "number", "minimum": 0, "maximum": 1 },
+        "damperProfile": { "enum": ["linear", "digressive", "frequency", "adaptive"] },
+        "compression": { "type": "number", "minimum": 0 }, "rebound": { "type": "number", "minimum": 0 }
+      }
+    },
+    "actor": {
+      "type": "object", "additionalProperties": false, "required": ["id"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" }, "spawn": { "$ref": "#/$defs/spawn" },
+        "geometry": { "$ref": "vehicle-geometry-v1.schema.json" },
+        "tuning": { "$ref": "#/$defs/tuning" }, "automaticShift": { "type": "boolean", "default": true }
+      }
+    },
+    "terrain": {
+      "type": "object", "additionalProperties": false, "required": ["shape"],
+      "properties": {
+        "shape": { "enum": ["box", "trimesh"] }, "translationM": { "$ref": "#/$defs/vector" },
+        "surface": { "enum": ["paved", "dirt"], "default": "paved" },
+        "friction": { "type": "number", "minimum": 0 },
+        "halfExtentsM": { "$ref": "#/$defs/vector", "items": { "exclusiveMinimum": 0 } },
+        "verticesM": { "type": "array", "minItems": 9, "maxItems": 180000, "items": { "type": "number" } },
+        "indices": { "type": "array", "minItems": 3, "maxItems": 180000, "items": { "type": "integer", "minimum": 0 } }
+      },
+      "if": { "properties": { "shape": { "const": "box" } } },
+      "then": { "required": ["halfExtentsM"], "not": { "anyOf": [{ "required": ["verticesM"] }, { "required": ["indices"] }] } },
+      "else": { "required": ["verticesM", "indices"], "not": { "required": ["halfExtentsM"] } }
+    },
+    "input": {
+      "type": "object", "additionalProperties": false,
+      "properties": { "gas": { "type": "boolean" }, "brake": { "type": "boolean" },
+        "handbrake": { "type": "boolean" }, "turn": { "type": "number", "minimum": -1, "maximum": 1 },
+        "gear": { "type": "integer", "minimum": -1, "maximum": 6 },
+        "driveScale": { "type": "number", "minimum": 0, "maximum": 1.1 } }
+    },
+    "event": {
+      "type": "object", "additionalProperties": false, "required": ["tick", "actorId", "type"],
+      "properties": {
+        "tick": { "type": "integer", "minimum": 0 }, "actorId": { "$ref": "#/$defs/id" },
+        "type": { "enum": ["input", "reset"] }, "input": { "$ref": "#/$defs/input" }, "spawn": { "$ref": "#/$defs/spawn" }
+      },
+      "if": { "properties": { "type": { "const": "input" } } },
+      "then": { "required": ["input"], "not": { "required": ["spawn"] } },
+      "else": { "not": { "required": ["input"] } }
+    }
+  }
+}

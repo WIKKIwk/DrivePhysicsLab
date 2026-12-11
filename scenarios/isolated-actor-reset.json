@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "isolated-actor-reset",
+  "tickHz": 120,
+  "durationTicks": 600,
+  "terrain": [{ "shape": "box", "halfExtentsM": [150, 0.2, 150], "translationM": [0, -0.2, 0] }],
+  "actors": [{ "id": "reset-car", "spawn": { "x": -9 } }, { "id": "observer", "spawn": { "x": 9 } }],
+  "timeline": [
+    { "tick": 120, "actorId": "reset-car", "type": "input", "input": { "gas": true } },
+    { "tick": 180, "actorId": "observer", "type": "input", "input": { "gas": true } },
+    { "tick": 360, "actorId": "reset-car", "type": "reset" },
+    { "tick": 360, "actorId": "reset-car", "type": "input", "input": {} }
+  ]
+}

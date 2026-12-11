@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "constant-radius-cornering",
+  "tickHz": 120,
+  "durationTicks": 1320,
+  "terrain": [{ "shape": "box", "halfExtentsM": [150, 0.2, 150], "translationM": [0, -0.2, 0] }],
+  "actors": [{ "id": "car", "tuning": { "speedLimitKph": 26 } }],
+  "timeline": [
+    { "tick": 120, "actorId": "car", "type": "input", "input": { "gas": true } },
+    { "tick": 540, "actorId": "car", "type": "input", "input": { "gas": true, "turn": 0.28 } }
+  ]
+}

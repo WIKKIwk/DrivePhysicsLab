@@ -1,10 +1,9 @@
 import * as THREE from '../../vendor/build/three.module.js';
+import { DrivetrainControl } from './drivetrain-control.mjs';
 
 const clamp=THREE.MathUtils.clamp;
 const axes=['pitch','roll','yaw','x','y','z'];
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
-const gearAt=speed=>speed<-.4?-1:Math.abs(speed)<.4?0:1+[4.5,9,15,22,31].filter(limit=>speed>limit).length;
-const SHIFT_DURATION=1.18;
 export const gearLabel=gear=>gear<0?'R':gear===0?'N':String(gear);
 const gate={
   '-1':{x:.060,z:.038},0:{x:0,z:0},
@@ -12,7 +11,6 @@ const gate={
   3:{x:0,z:-.034},4:{x:0,z:.034},
   5:{x:.034,z:-.034},6:{x:.034,z:.034},
 };
-const newShift=gear=>({amount:0,gear,fromGear:gear,toGear:gear,phase:1,leverX:gate[gear].x,leverZ:gate[gear].z,engagement:0,driveScale:1});
 class Spring {
   constructor(frequency,damping){this.frequency=frequency;this.damping=damping;this.reset();}
   reset(){this.value=0;this.velocity=0;}
@@ -45,8 +43,9 @@ export class CabinMotion {
     this.acceleration={forward:0,lateral:0,vertical:0};this.angularVelocity={pitch:0,roll:0,yaw:0};this.longitudinalJerk=0;
     this.seatSprings={driver:new Spring(11,.76),passenger:new Spring(7.2,.58)};
     this.airtime={load:1,amount:0,seconds:0,driverLift:0,passengerLift:0};
-    this.shift=newShift(0);this.pedals={gas:0,brake:0};this.time=0;this.phase=0;this.activity=0;this.speedFov=0;
-    this.shiftElapsed=SHIFT_DURATION;this.shiftCooldown=0;this.previousSuspension=0;this.suspensionRate=0;this.initialized=false;
+    this.drivetrain=new DrivetrainControl();this.updateShiftPose(this.drivetrain.shift);
+    this.pedals={gas:0,brake:0};this.time=0;this.phase=0;this.activity=0;this.speedFov=0;
+    this.previousSuspension=0;this.suspensionRate=0;this.initialized=false;
   }
   suspension(vehicle){
     const wheels=vehicle.wheelState?.filter(w=>w.contact&&Number.isFinite(w.length));
@@ -60,8 +59,8 @@ export class CabinMotion {
     this.acceleration={forward:0,lateral:0,vertical:0};this.angularVelocity={pitch:0,roll:0,yaw:0};this.longitudinalJerk=0;
     for(const spring of Object.values(this.seatSprings))spring.reset();
     this.airtime={load:1,amount:0,seconds:0,driverLift:0,passengerLift:0};
-    this.shift=newShift(gearAt((vehicle.speed||0)/(vehicle.speedMultiplier||1)));this.pedals={gas:0,brake:0};
-    this.time=0;this.phase=0;this.activity=0;this.speedFov=0;this.shiftElapsed=SHIFT_DURATION;this.shiftCooldown=0;
+    this.drivetrain.reset(vehicle);this.updateShiftPose(this.drivetrain.shift);this.pedals={gas:0,brake:0};
+    this.time=0;this.phase=0;this.activity=0;this.speedFov=0;
     this.previousSuspension=this.suspension(vehicle);this.suspensionRate=0;
   }
   stepAirtime(dt,vehicle){
@@ -81,24 +80,12 @@ export class CabinMotion {
     }
   }
   stepGears(dt,vehicle,input){
-    const shift=this.shift,direction=vehicle.dynamics?.driveDirection,duration=SHIFT_DURATION;
-    const speed=(direction===undefined ? vehicle.speed||0 : direction*Math.hypot(vehicle.speed,vehicle.sideSpeed))/(vehicle.speedMultiplier||1);
-    this.shiftCooldown=Math.max(0,this.shiftCooldown-dt);
-    if(this.shiftElapsed>=duration&&this.shiftCooldown===0){
-      let next=shift.gear;
-      if(speed<-.4)next=-1;
-      else if(Math.abs(speed)<.4)next=input.gas?1:input.brake?-1:0;
-      else if(vehicle.tuning?.engineMode==='rated'&&vehicle.dynamics?.ratedForwardGear)next=vehicle.dynamics.ratedForwardGear(speed,next);
-      else if(next<1)next=gearAt(speed);
-      else{
-        const up=[0,4.5,9,15,22,31][next],down=[0,0,3.1,7.6,13.6,20.6,29.6][next];
-        if(up&&speed>up)next++;
-        else if(next>1&&speed<down)next--;
-      }
-      if(next!==shift.gear){shift.fromGear=shift.gear;shift.toGear=next;this.shiftElapsed=0;this.shiftCooldown=duration+.10;}
-    }
-    this.shiftElapsed=Math.min(duration,this.shiftElapsed+dt);
-    const phase=this.shiftElapsed/duration;shift.phase=phase;
+    this.drivetrain.step(dt,vehicle,input);
+    this.updateShiftPose(this.drivetrain.shift);
+  }
+  updateShiftPose(shift){
+    this.shift=shift;
+    const {phase}=shift;
     // Reach first, move through the H-gate while holding the knob, then return.
     shift.amount=phase<.26?smooth(phase/.26):phase<.70?1:1-smooth((phase-.70)/.30);
     const from=gate[shift.fromGear],to=gate[shift.toGear];
@@ -106,14 +93,6 @@ export class CabinMotion {
     else if(phase<.40){shift.leverX=from.x;shift.leverZ=from.z*(1-smooth((phase-.26)/.14));}
     else if(phase<.52){shift.leverX=THREE.MathUtils.lerp(from.x,to.x,smooth((phase-.40)/.12));shift.leverZ=0;}
     else{shift.leverX=to.x;shift.leverZ=to.z*smooth((phase-.52)/.14);}
-    if(phase>=.66)shift.gear=shift.toGear;
-    shift.engagement=shift.toGear!==0&&phase>.56&&phase<.83?Math.sin((phase-.56)/.27*Math.PI):0;
-    // The hand is on the knob before the clutch unloads the driven wheels.
-    // Neutral selection keeps launch responsive; rolling changes briefly dip
-    // torque and take up the load again as the next gear engages.
-    const changing=shift.fromGear!==shift.toGear&&shift.fromGear!==0&&shift.toGear!==0;
-    const clutch=changing?smooth((phase-.26)/.08)*(1-smooth((phase-.60)/.10)):0;
-    shift.driveScale=1-.65*clutch+(changing?shift.engagement*.08:0);
   }
   stepCrash(dt,event){
     this.crash.cooldown=Math.max(0,this.crash.cooldown-dt);

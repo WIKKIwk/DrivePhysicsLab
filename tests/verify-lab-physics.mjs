@@ -11,6 +11,7 @@ import { LabDamper } from '../src/lab/lab-dampers.mjs';
 import { LAB_ROADS, lateralTireImpulse, pavedTireImpulse } from '../src/lab/lab-tires.mjs';
 import { CabinMotion } from '../src/shared/cabin-motion.mjs';
 import { overallGearRatio } from '../src/shared/vehicle-gearing.mjs';
+import { createVehicleGeometry, WHEEL_ORDER } from '../core.mjs';
 import { ROLLOVER_CURB, ROLLOVER_STATION, rolloverBankGeometry } from '../src/lab/lab-track.mjs';
 
 await initPhysics();
@@ -118,6 +119,11 @@ for (const profile of Object.values(LAB_VEHICLE_MODELS)) {
   const { scene } = await modelLoader.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
   const visual = prepareLabVehicle(scene, profile);
   const { geometry, wheels } = visual;
+  const serialized = createVehicleGeometry(geometry);
+  assert.deepEqual(createVehicleGeometry(JSON.parse(JSON.stringify(serialized))), serialized, `${profile.name} geometry round trip`);
+  assert.deepEqual(serialized.wheels.map(wheel => wheel.id), WHEEL_ORDER);
+  assert(serialized.wheels.every(wheel => wheel.archLengths.length > 0));
+  assert.equal(serialized.chassisColliders.length, 2);
   assert(geometry.frontArea > 1 && geometry.frontArea < 4, profile.name + ' frontal projection');
   assert(geometry.sideArea > geometry.frontArea, profile.name + ' side projection');
   if (profile === LAB_VEHICLE_MODELS.mercedes300sl) mercedesGeometry = geometry;
