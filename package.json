@@ -40,7 +40,7 @@
     "test": "node tests/verify-lab-physics.mjs && node tests/verify-lab-airflow.mjs && node tests/verify-vehicle-interpolation.mjs && npm run test:baseline && node tests/verify-simulation-world.mjs && node tests/verify-core.mjs && npm run test:experiments && npm run test:analytical && node --test tests/verify-release-robustness.mjs",
     "test:baseline": "node tests/single-vehicle-baseline.mjs",
     "test:browser": "node tests/browser-smoke.mjs",
-    "test:experiments": "node tests/verify-experiments.mjs",
+    "test:experiments": "node tests/verify-experiments.mjs && node --test tests/verify-streaming-telemetry.mjs",
     "test:analytical": "node tests/verify-analytical.mjs",
     "diagnose:timestep": "node scripts/diagnose-timestep.mjs",
     "test:stress": "node --expose-gc --test tests/verify-world-stress.mjs",

@@ -31,10 +31,20 @@ function collider({ shape, halfExtentsM, verticesM, indices, translationM, frict
 }
 
 export async function runScenario(source, { recordTelemetry = false } = {}) {
+  return executeScenario(source, recordTelemetry);
+}
+
+// Internal CLI hook: writing a sample never advances physics until the sink settles.
+export function runScenarioWithTelemetrySink(source, sink) {
+  return executeScenario(source, false, sink);
+}
+
+async function executeScenario(source, recordTelemetry, sink) {
   const scenario = validateScenario(source);
   const { tickHz, durationTicks, timeline, actors } = scenario;
   const world = await createSimulationWorld({ tickHz, terrain: scenario.terrain.map(collider) });
   const recorder = recordTelemetry ? createTelemetryRecorder() : null;
+  const telemetryUnits = recorder?.result.units ?? (sink ? createTelemetryRecorder().result.units : undefined);
   const trace = [];
   try {
     for (const actor of actors) world.spawnVehicle(actor.id, actor);
@@ -55,6 +65,11 @@ export async function runScenario(source, { recordTelemetry = false } = {}) {
       const frame = { tick, time, inputs: { ...inputs }, resets, vehicles, collisions };
       trace.push(frame);
       recorder?.record(frame);
+      if (sink) {
+        const sample = createTelemetryRecorder();
+        sample.record(frame);
+        await sink(sample.result);
+      }
     }
   } finally {
     world.dispose();
@@ -67,6 +82,6 @@ export async function runScenario(source, { recordTelemetry = false } = {}) {
   return { checksum, manifest: { schemaVersion: 1, scenarioVersion: scenario.schemaVersion, scenarioId: scenario.id,
     scenarioHash, checksum, hashAlgorithm: 'SHA-256', engineVersion: metadata.version, rapierVersion: RAPIER.version(),
     ...runtimeInfo(), tickHz, tickSeconds: 1 / tickHz, durationTicks, durationS: durationTicks / tickHz,
-    solverSettings: SOLVER_SETTINGS, actors: actorHashes, ...(recorder ? { telemetryUnits: recorder.result.units } : {}),
+    solverSettings: SOLVER_SETTINGS, actors: actorHashes, ...(telemetryUnits ? { telemetryUnits } : {}),
   }, trace, telemetry: recorder?.result ?? null };
 }

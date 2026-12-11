@@ -32,9 +32,22 @@ function csvValue(value) {
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
+function columnsFor(telemetry, table) {
+  if (!Object.hasOwn(units, table)) throw new RangeError(`Unknown telemetry table: ${table}`);
+  return Object.keys(telemetry.units[table]);
+}
+
+function csvRow(columns, row) {
+  return columns.map(key => csvValue(row[key])).join(',');
+}
+
+export function telemetryCsvRows(telemetry, table) {
+  const columns = columnsFor(telemetry, table);
+  return telemetry[table].map(row => csvRow(columns, row) + '\n').join('');
+}
+
 /** Write the same columns as JSON. Column units are in JSON and the manifest. */
 export function telemetryCsv(telemetry, table) {
-  if (!Object.hasOwn(units, table)) throw new RangeError(`Unknown telemetry table: ${table}`);
-  const columns = Object.keys(telemetry.units[table]);
-  return [columns.join(','), ...telemetry[table].map(row => columns.map(key => csvValue(row[key])).join(','))].join('\n') + '\n';
+  const columns = columnsFor(telemetry, table);
+  return [columns.join(','), ...telemetry[table].map(row => csvRow(columns, row))].join('\n') + '\n';
 }
