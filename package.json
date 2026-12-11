@@ -49,6 +49,7 @@
     "build:ui": "npm --prefix src/lab/ui run build"
   },
   "devDependencies": {
+    "ajv": "8.20.0",
     "playwright": "1.65.1"
   }
 }

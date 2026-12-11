@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { assertMatchesScenarioSchema, compileScenarioSchema, withExplicitGeometry } from './scenario-schema.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const npmCli = process.env.npm_execpath;
@@ -74,21 +75,38 @@ try {
     'core.d.mts', 'three.d.mts', 'experiments.d.mts', 'SECURITY.md', 'CHANGELOG.md',
     'schemas/scenario-v1.schema.json', 'schemas/vehicle-geometry-v1.schema.json']) assert(paths.includes(expected), expected);
   assert(paths.every(path => !/^(assets|tests|src\/lab\/ui|docs\/media)\//.test(path) &&
-    !path.includes('driving-lab-ui') && !path.endsWith('.mjs.map')));
+    !path.includes('driving-lab-ui') && !path.endsWith('.mjs.map') && !path.startsWith('node_modules/')));
   for (const excluded of ['index.html', 'src/lab/driving-lab.mjs', 'src/shared/cabin-motion.mjs', 'examples/three.mjs']) {
     assert(!paths.includes(excluded), `Demo file in SDK: ${excluded}`);
   }
   const tarball = supplied ?? join(work, packed.filename);
   const node = await prepareConsumer('clean-headless', tarball, ['headless.mts'], []);
+  const installed = join(node, 'node_modules/drive-physics-lab');
+  const loadInstalled = async path => JSON.parse(await readFile(join(installed, path), 'utf8'));
+  const manifest = await loadInstalled('package.json');
+  for (const section of ['dependencies', 'peerDependencies', 'optionalDependencies']) {
+    assert.equal(manifest[section]?.ajv, undefined, `Ajv must not be a runtime dependency in ${section}`);
+  }
+  const validateSchema = compileScenarioSchema(
+    await loadInstalled('schemas/scenario-v1.schema.json'),
+    await loadInstalled('schemas/vehicle-geometry-v1.schema.json'),
+  );
+  const geometryFixture = withExplicitGeometry(await loadInstalled('scenarios/straight-line-acceleration.json'));
+  assertMatchesScenarioSchema(validateSchema, geometryFixture, 'packed scenario with explicit geometry');
+  await writeFile(join(node, 'geometry-scenario.json'), JSON.stringify(geometryFixture));
   execFileSync(process.execPath, ['--input-type=module', '-e', `
     import assert from 'node:assert/strict';
     import { createRequire } from 'node:module';
     import { createWorld, initPhysics } from 'drive-physics-lab';
     import { createSimulationWorld } from 'drive-physics-lab/core';
+    import { validateScenario } from 'drive-physics-lab/experiments';
+    import geometryFixture from './geometry-scenario.json' with { type: 'json' };
     import scenarioSchema from 'drive-physics-lab/schemas/scenario-v1.schema.json' with { type: 'json' };
     import vehicleSchema from 'drive-physics-lab/schemas/vehicle-geometry-v1.schema.json' with { type: 'json' };
     assert.equal(scenarioSchema.properties.schemaVersion.const, 1);
     assert.equal(vehicleSchema.properties.schemaVersion.const, 1);
+    assert.deepEqual(validateScenario(geometryFixture).actors[0].geometry, geometryFixture.actors[0].geometry);
+    await assert.rejects(import('ajv'), { code: 'ERR_MODULE_NOT_FOUND' });
     await assert.rejects(import('three'), { code: 'ERR_MODULE_NOT_FOUND' });
     assert.equal(createRequire(import.meta.url)('drive-physics-lab').createWorld, createWorld);
     await initPhysics();

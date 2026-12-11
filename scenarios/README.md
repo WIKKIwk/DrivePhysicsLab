@@ -9,7 +9,7 @@ node scripts/run-scenario.mjs scenarios/straight-line-acceleration.json --compar
 node scripts/run-scenario.mjs scenarios/straight-line-acceleration.json --convergence
 ```
 
-The original six JSON examples cover straight-line acceleration, braking, steady cornering, suspension bump response, separate input for two cars and resetting one car while another keeps driving. The [scenario schema](../schemas/scenario-v1.schema.json) describes the file format. Runtime validation also checks geometry, known actor IDs, sorted timeline, duplicate events, tick range and non-degenerate road triangles before simulation. `actors` lists vehicles in spawn order. Omit `geometry` for the reference car or provide normalized [VehicleGeometry](../docs/vehicle-geometry.md). Scenario actors use automatic shift unless `automaticShift` is `false`.
+The original six JSON examples cover straight-line acceleration, braking, steady cornering, suspension bump response, separate input for two cars and resetting one car while another keeps driving. The [scenario schema](../schemas/scenario-v1.schema.json) describes the file format and references the [vehicle geometry schema](../schemas/vehicle-geometry-v1.schema.json). The experiment tests check every shipped scenario against both the JSON Schema and the runtime validator. The runtime also checks cross-field and physical constraints: unique and known actor IDs, sorted and non-duplicate events within the scenario duration, the actor-tick budget, and non-degenerate road triangles. `actors` lists vehicles in spawn order. Omit `geometry` for the reference car or provide normalized [VehicleGeometry](../docs/vehicle-geometry.md). Scenario actors use automatic shift unless `automaticShift` is `false`.
 
 ## Time and input
 

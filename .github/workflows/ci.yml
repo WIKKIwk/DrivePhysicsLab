@@ -28,6 +28,7 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           package-manager-cache: false
+      - run: npm ci
       - run: npm test
 
   chromium:

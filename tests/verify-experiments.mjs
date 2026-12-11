@@ -1,17 +1,25 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { LAB_VEHICLE_DEFAULTS, RAPIER, SOLVER_SETTINGS, WHEEL_ORDER } from '../core.mjs';
 import { TRACE_TOLERANCES, firstDivergentTick, runScenario, telemetryCsv, timestepConvergence, validateScenario } from '../experiments.mjs';
 
+import { assertMatchesScenarioSchema, compileScenarioSchema, withExplicitGeometry } from './scenario-schema.mjs';
+
 const load = async name => JSON.parse(await readFile(new URL(`../${name}`, import.meta.url), 'utf8'));
-const fixtures = ['straight-line-acceleration', 'braking', 'constant-radius-cornering', 'suspension-bump-response',
-  'two-vehicle-independent-control', 'isolated-actor-reset'];
-const sources = Object.fromEntries(await Promise.all(fixtures.map(async id => [id, await load(`scenarios/${id}.json`)])));
+const fixtures = (await readdir(new URL('../scenarios/', import.meta.url))).filter(name => name.endsWith('.json')).sort();
+const sources = Object.fromEntries(await Promise.all(fixtures.map(async name => [name.slice(0, -5), await load(`scenarios/${name}`)])));
 const schema = await load('schemas/scenario-v1.schema.json');
+const validateSchema = compileScenarioSchema(schema, await load('schemas/vehicle-geometry-v1.schema.json'));
 assert.deepEqual(Object.keys(schema.$defs.tuning.properties).sort(), Object.keys(LAB_VEHICLE_DEFAULTS).sort());
 
-for (const [id, source] of Object.entries(sources)) assert.equal(validateScenario(source).id, id);
+for (const [id, source] of Object.entries(sources)) {
+  assertMatchesScenarioSchema(validateSchema, source, id);
+  assert.equal(validateScenario(source).id, id);
+}
 const straight = sources['straight-line-acceleration'];
+const explicitGeometry = withExplicitGeometry(straight);
+assertMatchesScenarioSchema(validateSchema, explicitGeometry, 'explicit actor geometry');
+assert.deepEqual(validateScenario(explicitGeometry).actors[0].geometry, explicitGeometry.actors[0].geometry);
 const result = await runScenario(straight, { recordTelemetry: true });
 const repeated = await runScenario(straight);
 assert.equal(result.checksum, repeated.checksum, 'Independent worlds must reproduce the checksum.');
@@ -73,20 +81,32 @@ let nativeCalls = 0;
 RAPIER.World.prototype.createCollider = function (...args) { nativeCalls++; return nativeCreateCollider.apply(this, args); };
 RAPIER.World.prototype.step = function (...args) { nativeCalls++; return nativeStep.apply(this, args); };
 try {
-  const invalid = [
-    [{ ...straight, schemaVersion: 2 }, /version/],
-    [{ ...straight, actors: [straight.actors[0], straight.actors[0]] }, /Duplicate/],
-    [{ ...straight, timeline: [{ ...straight.timeline[0], actorId: 'missing' }] }, /unknown actor/],
-    [{ ...straight, timeline: [{ ...straight.timeline[0], tick: straight.durationTicks }] }, /tick/],
-    [{ ...straight, timeline: [straight.timeline[0], straight.timeline[0]] }, /duplicates/],
-    [{ ...straight, timeline: [straight.timeline[0], { ...straight.timeline[0], tick: 0 }] }, /ordered/],
-    [{ ...straight, timeline: [{ ...straight.timeline[0], input: { turn: 2 } }] }, /turn/],
-    [{ ...straight, actors: [{ id: 'car', tuning: { frontSpring: -1 } }] }, /frontSpring/],
-    [{ ...straight, actors: [{ id: 'car', geometry: { schemaVersion: 2 } }] }, /geometry/],
-    [{ ...straight, actors: [{ id: 'car', geometry: { ...validateScenario(straight).actors[0].geometry, frontArea: null } }] }, /geometry/],
-    [{ ...straight, terrain: [{ shape: 'trimesh', verticesM: [0, 0, 0, 1, 0, 0, 2, 0, 0], indices: [0, 1, 2] }] }, /degenerate/],
+  const sharedInvalid = [
+    ['wrong schema version', { ...straight, schemaVersion: 2 }, /version/],
+    ['out-of-range turn', { ...straight, timeline: [{ ...straight.timeline[0], input: { turn: 2 } }] }, /turn/],
+    ['negative spring', { ...straight, actors: [{ id: 'car', tuning: { frontSpring: -1 } }] }, /frontSpring/],
+    ['wrong geometry version', { ...straight, actors: [{ id: 'car', geometry: { schemaVersion: 2 } }] }, /geometry/],
+    ['invalid geometry field', { ...explicitGeometry, actors: [{ id: 'car', geometry: { ...explicitGeometry.actors[0].geometry, frontArea: null } }] }, /geometry/],
   ];
-  for (const [source, message] of invalid) await assert.rejects(runScenario(source), message);
+  for (const [name, source, message] of sharedInvalid) {
+    assert.equal(validateSchema(source), false, name);
+    await assert.rejects(runScenario(source), message, name);
+  }
+
+  // These constraints depend on multiple values or on the physical geometry.
+  const runtimeOnly = [
+    ['duplicate actor ID', { ...straight, actors: [straight.actors[0], straight.actors[0]] }, /Duplicate/],
+    ['unknown actor reference', { ...straight, timeline: [{ ...straight.timeline[0], actorId: 'missing' }] }, /unknown actor/],
+    ['tick outside duration', { ...straight, timeline: [{ ...straight.timeline[0], tick: straight.durationTicks }] }, /tick/],
+    ['duplicate event', { ...straight, timeline: [straight.timeline[0], straight.timeline[0]] }, /duplicates/],
+    ['unordered events', { ...straight, timeline: [straight.timeline[0], { ...straight.timeline[0], tick: 0 }] }, /ordered/],
+    ['actor-tick budget', { ...straight, durationTicks: 20001, actors: [{ id: 'car' }, { id: 'second' }] }, /durationTicks/],
+    ['degenerate triangle', { ...straight, terrain: [{ shape: 'trimesh', verticesM: [0, 0, 0, 1, 0, 0, 2, 0, 0], indices: [0, 1, 2] }] }, /degenerate/],
+  ];
+  for (const [name, source, message] of runtimeOnly) {
+    assertMatchesScenarioSchema(validateSchema, source, name);
+    await assert.rejects(runScenario(source), message, name);
+  }
   await assert.rejects(timestepConvergence({ ...straight, timeline: [{ ...straight.timeline[0], tick: 121 }] }), /grid/);
   assert.equal(nativeCalls, 0, 'Invalid scenarios must fail before creating terrain or stepping.');
 } finally {
@@ -129,4 +149,4 @@ assert.equal(convergence.durationS, 9);
 assert.deepEqual(convergence.runs.map(run => [run.tickHz, run.ticks, run.durationS]), [[60, 540, 9], [120, 1080, 9], [240, 2160, 9]]);
 assert.equal(convergence.runs[1].checksum, result.checksum);
 assert(convergence.comparisons.every(({ maxDelta }) => Object.values(maxDelta).every(Number.isFinite)));
-console.log('Experiments passed: six scenarios, replay, recorder parity, validation, first divergent tick, and convergence.');
+console.log(`Experiments passed: ${fixtures.length} shipped scenarios and explicit geometry validated with schema and runtime; replay, recorder parity, first divergent tick and convergence passed.`);
