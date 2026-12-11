@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.2.0-rc.1 (local candidate)
+## 0.2.0-rc.2
+
+- Fixed the scenario CLI to identify the malformed scenario or comparison trace and preserve the original parser diagnostic. Thanks to [@Numxhaux](https://github.com/Numxhaux) for the fix and both regression tests. [PR #10](https://github.com/WIKKIwk/DrivePhysicsLab/pull/10)
+- Prepared npm prerelease metadata. The current GitHub SDK download remains available during release review.
+
+## 0.2.0-rc.1
 
 - Added a renderer-independent physics core and a managed fixed-timestep world with multiple independent actors.
 - Separated serializable vehicle geometry from Three.js rigs and shared drivetrain control between the browser and headless engine.

@@ -1,12 +1,11 @@
 {
   "name": "drive-physics-lab",
-  "version": "0.2.0-rc.1",
+  "version": "0.2.0-rc.2",
   "description": "An open-source vehicle dynamics SDK for JavaScript and Three.js, with an interactive browser laboratory.",
   "homepage": "https://wikkiwk.github.io/DrivePhysicsLab/",
   "repository": {"type": "git", "url": "git+https://github.com/WIKKIwk/DrivePhysicsLab.git"},
   "bugs": {"url": "https://github.com/WIKKIwk/DrivePhysicsLab/issues"},
   "keywords": ["vehicle-dynamics", "vehicle-physics", "threejs", "rapier", "simulation", "game-development", "telemetry", "reproducible-research"],
-  "private": true,
   "type": "module",
   "types": "./index.d.mts",
   "engines": { "node": ">=22" },

@@ -16,7 +16,7 @@ Build a local release-candidate tarball from the checkout. In your application, 
 mkdir -p artifacts
 npm pack --pack-destination artifacts
 # In your application:
-npm install /absolute/path/to/DrivePhysicsLab/artifacts/drive-physics-lab-0.2.0-rc.1.tgz
+npm install /absolute/path/to/DrivePhysicsLab/artifacts/drive-physics-lab-0.2.0-rc.2.tgz
 ```
 
 ### Headless Node.js
