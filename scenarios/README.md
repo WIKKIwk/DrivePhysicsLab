@@ -23,6 +23,28 @@ Replay compares exactly in the pinned runtime used to record the checksum. `--nu
 
 The convergence command rescales timeline ticks to 60, 120 and 240 Hz, with equal physical duration and commands at equal times. A command that falls between ticks on any grid is rejected before a run. The report gives maximum position, speed and wheel-load differences at shared times for 60→120 and 120→240 Hz. Treat these as timestep sensitivity measurements. Contact and shift transitions can move by a discrete tick, and a smaller timestep can increase a particular maximum difference. These fixtures are numerical regressions and provide no empirical vehicle validation.
 
+## Missing wheel slip angle is not zero
+
+In `straight-line-acceleration.json`, the front-left wheel (`FL`) of `car`
+is in contact at tick 1, but the contact speed is too low to calculate a
+slip angle. A wheel without contact can also have no slip-angle sample.
+The unit of `slipAngleRad` is radians.
+
+Here are the same four fields selected from that wheel row in
+`telemetry.json` and `wheels.csv`:
+
+```json
+{"tick":1,"actorId":"car","wheelId":"FL","slipAngleRad":null}
+```
+
+```csv
+tick,actorId,wheelId,slipAngleRad
+1,car,FL,
+```
+
+The comma after `FL` introduces an empty cell. A measured zero would be
+`"slipAngleRad": 0` in JSON and a literal `0` in that CSV cell.
+
 ## Execution limits
 
 The runner accepts 1–32 actors, up to 1,000 Hz, 256 terrain entries and 10,000 timeline events. Scenario and actor IDs are 1–80 characters. A run is limited to 40,000 actor-ticks, calculated as duration in ticks multiplied by the number of actors. Each rate in a convergence run must meet the same limits. All terrain meshes together are limited to 180,000 coordinate values (60,000 XYZ points) and 180,000 indices. A vehicle can describe up to 16 chassis hulls, 256 XYZ points per hull and 361 arch samples per wheel.
